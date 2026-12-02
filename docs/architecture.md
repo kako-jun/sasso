@@ -211,6 +211,7 @@ including the 2s fallback after `skipWaiting`, which also re-checks busy.
 
 Known limitation: a Battle match has no time cap, so a very long match can outlive the old build; if a lazy chunk of the old hash
 (e.g. the QR scanner) is requested after the new SW took over, it may 404 until the match ends and the tab reloads.
+Known limitation: a tab first visited without a controller (`hadController` false) gets no `controllerchange` listener, so a later update started from another tab reaches it only via the 2s fallback.
 
 ### Hosting facts (as observed)
 

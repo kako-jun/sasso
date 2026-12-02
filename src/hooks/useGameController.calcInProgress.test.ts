@@ -25,6 +25,11 @@ describe('calcInProgress (PWA update busy)', () => {
     expect(result.current.display).toBe('8');
     expect(result.current.calcInProgress).toBe(false);
   });
+  it('0 だけ入力した状態は not busy（意図どおり）', () => {
+    const { result } = renderHook(() => useGameController());
+    press(result, ['0']);
+    expect(result.current.calcInProgress).toBe(false);
+  });
   it('is true again when typing a new number after =', () => {
     const { result } = renderHook(() => useGameController());
     press(result, ['5', '+', '3', '=', '7']);

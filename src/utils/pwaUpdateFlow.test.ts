@@ -119,6 +119,21 @@ describe('createUpdateFlow', () => {
     expect(deps.reload).toHaveBeenCalledTimes(1);
   });
 
+  it('reload 待機（defer）中は overlay を隠し、idle で reload する直前に再表示する', async () => {
+    const { state, deps, flow } = setup();
+    flow.onNeedRefresh();
+    await vi.advanceTimersByTimeAsync(OVERLAY_DELAY_MS);
+    expect(deps.showOverlay).toHaveBeenCalledTimes(1);
+    state.busy = true;
+    await vi.advanceTimersByTimeAsync(FALLBACK_RELOAD_MS + DEFER_CHECK_INTERVAL_MS * 2);
+    expect(deps.hideOverlay).toHaveBeenCalledTimes(1);
+    expect(deps.reload).not.toHaveBeenCalled();
+    state.busy = false;
+    await vi.advanceTimersByTimeAsync(DEFER_CHECK_INTERVAL_MS);
+    expect(deps.showOverlay).toHaveBeenCalledTimes(2);
+    expect(deps.reload).toHaveBeenCalledTimes(1);
+  });
+
   describe('onControllerChange (other-tab update)', () => {
     it('reloads immediately when not busy', () => {
       const { deps, flow } = setup();

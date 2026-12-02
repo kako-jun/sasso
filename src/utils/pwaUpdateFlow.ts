@@ -105,12 +105,20 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
     if (reloaded || reloadPending) return;
     reloadPending = true;
     let deferredMs = 0;
+    let hiddenForDefer = false;
     const tick = () => {
       if (mustWait(deferredMs)) {
+        // 待機中は操作できるよう全面 overlay を隠す
+        if (overlayShown) {
+          hideOverlay();
+          hiddenForDefer = true;
+        }
         deferredMs += DEFER_CHECK_INTERVAL_MS;
         setTimeout(tick, DEFER_CHECK_INTERVAL_MS);
         return;
       }
+      // idle になったので、隠していた overlay を reload 直前に戻す
+      if (hiddenForDefer) showOverlay();
       reloadOnce();
     };
     tick();

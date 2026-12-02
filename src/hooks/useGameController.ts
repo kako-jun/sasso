@@ -161,6 +161,7 @@ export function useGameController(): UseGameControllerReturn {
 
   return {
     display: calculator.display,
+    // 意図: `0` と入力しただけ（display==='0' かつ演算子なし）は未入力と同等で not busy とする。
     calcInProgress:
       calculator.operator !== null || (calculator.display !== '0' && !calculator.waitingForOperand),
     gameMode: game.gameMode,
