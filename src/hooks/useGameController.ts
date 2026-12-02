@@ -6,6 +6,8 @@ import { useGame } from './useGame';
 
 export interface UseGameControllerReturn {
   display: string;
+  /** 計算機で演算子/数字の入力途中か（= で確定した直後の結果表示は false）。 */
+  calcInProgress: boolean;
   gameMode: GameMode;
   gameStarted: boolean;
   isGameOver: boolean;
@@ -159,6 +161,8 @@ export function useGameController(): UseGameControllerReturn {
 
   return {
     display: calculator.display,
+    calcInProgress:
+      calculator.operator !== null || (calculator.display !== '0' && !calculator.waitingForOperand),
     gameMode: game.gameMode,
     gameStarted: game.gameStarted,
     isGameOver: game.isGameOver,

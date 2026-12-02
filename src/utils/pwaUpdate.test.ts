@@ -8,6 +8,8 @@ import {
   isUpdateBusy,
   resetUpdateBusy,
   UPDATE_COOLDOWN_MS,
+  IDLE_RELEASE_MS,
+  markUpdateActivity,
   MAX_DEFER_MS,
 } from './pwaUpdate';
 
@@ -79,5 +81,33 @@ describe('busy registry', () => {
     setUpdateBusy('game', true);
     setUpdateBusy('game', false);
     expect(isUpdateBusy()).toBe(false);
+  });
+});
+
+describe('busy registry idle release', () => {
+  beforeEach(() => resetUpdateBusy());
+
+  it('idleRelease source stays busy until IDLE_RELEASE_MS after last activity', () => {
+    setUpdateBusy('s', true, { now: 1_000 });
+    expect(isUpdateBusy(1_000 + IDLE_RELEASE_MS - 1)).toBe(true);
+    expect(isUpdateBusy(1_000 + IDLE_RELEASE_MS)).toBe(false);
+  });
+
+  it('activity extends the busy window', () => {
+    setUpdateBusy('s', true, { now: 1_000 });
+    markUpdateActivity(1_000 + IDLE_RELEASE_MS - 10);
+    expect(isUpdateBusy(1_000 + IDLE_RELEASE_MS + 100)).toBe(true);
+  });
+
+  it('idleRelease=false source never expires', () => {
+    setUpdateBusy('battle', true, { idleRelease: false, now: 1_000 });
+    expect(isUpdateBusy(1_000 + IDLE_RELEASE_MS * 100)).toBe(true);
+  });
+
+  it('a non-expiring source keeps busy even if another source idles out', () => {
+    setUpdateBusy('a', true, { now: 0 });
+    setUpdateBusy('battle', true, { idleRelease: false, now: 0 });
+    setUpdateBusy('battle', false);
+    expect(isUpdateBusy(IDLE_RELEASE_MS + 1)).toBe(false);
   });
 });

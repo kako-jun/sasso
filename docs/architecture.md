@@ -179,15 +179,43 @@ Only the app shell is precached; there is no `runtimeCaching`, so the nostalgic 
 
 `src/main.tsx` handles updates (same scheme as 3min):
 
-1. On startup `registration.update()` checks for a new SW.
-2. When a new SW is waiting, wait while the app is "busy" or a text input is focused, then show the overlay
-   ("New version available. Restarting..."), send `skipWaiting` (`updateSW(true)`), and reload on `controllerchange`
-   (fallback reload after 2s; reload happens at most once).
-3. A `sessionStorage` cooldown (10s) prevents reload loops.
+The flow itself is the injectable `createUpdateFlow(deps)` in `src/utils/pwaUpdateFlow.ts` (unit-tested);
+`src/main.tsx` only wires the real DOM / SW / storage into it.
 
-"Busy" is declared by `useUpdateBusy(source, busy)` (registry in `src/utils/pwaUpdate.ts`): a game in progress
-(Endless/Sprint/Practice), joined battle room, or a calculator mid-input. Busy defers without a time cap;
-a focused text input defers for at most 60s. The UI is English only, so the overlay has a single message.
+1. On startup `registration.update()` checks for a new SW.
+2. When a new SW is waiting (`onNeedRefresh`), wait while the app is "busy" or a text input is focused, then show the overlay
+   ("New version available. Restarting..."), send `skipWaiting` (`updateSW(true)`), and reload on `controllerchange`
+   (fallback reload after 2s; reload happens at most once). If the app becomes busy again after the overlay appeared,
+   the overlay is hidden and the flow returns to waiting.
+3. A `sessionStorage` cooldown (10s) prevents reload loops.
+4. **Multiple tabs**: `skipWaiting` + `clientsClaim` puts every open tab under the new SW, and old-hash lazy chunks
+   (e.g. the QR scanner worker) can then 404. So every tab that already had a controller reloads on `controllerchange`
+   (`onControllerChange`): immediately if not busy, otherwise it defers until idle (same busy/text-input rules).
+   The first-ever SW install (no previous controller) never reloads.
+
+"Busy" is declared by `useUpdateBusy(source, busy, { idleRelease })` (registry in `src/utils/pwaUpdate.ts`):
+- single player: a game in progress (Endless/Sprint/Practice), or a calculator **mid-input** (`calcInProgress`: an
+  operator is pending, or digits are being typed). A result confirmed with `=` and left on screen is *not* busy.
+- battle: while joined in a room (waiting / playing / result). **No time cap** so a match is never interrupted.
+- Idle release: for single-player sources, busy is released automatically once 5 minutes (`IDLE_RELEASE_MS`) pass with
+  no keydown / pointerdown / touchstart, so an abandoned screen cannot block updates forever. Battle uses `idleRelease: false`.
+- A focused text input defers for at most 60s. The UI is English only, so the overlay has a single message.
+
+### Hosting facts (as observed)
+
+- This repo contains no `_headers`, `wrangler.*`, or other hosting config; the deploy setup is not documented here (unknown).
+- `https://sasso.llll-ll.com` is served by Cloudflare (`server: cloudflare`). Before the SW was deployed, a request to
+  `/sw.js` returned the SPA `index.html` with `cache-control: public, max-age=14400, must-revalidate`.
+  That is the SPA fallback for a missing file, not a rule for `sw.js` — re-check `curl -I https://sasso.llll-ll.com/sw.js` after the first deploy.
+- Regardless of server headers, browsers fetch the SW script itself with HTTP cache bypassed by default
+  (`updateViaCache: 'imports'`), so a long cache on `sw.js` does not delay update detection; `sw.js` should still not be given an `immutable` header.
+- `navigateFallbackDenylist` excludes `robots.txt`, `sitemap.xml` and `og-image.png` so crawlers/scrapers get the real file, not the app shell.
+
+### Install prompt
+
+With a SW and manifest in place the PWA installability criteria are met more easily, so `beforeinstallprompt`
+(used by `usePWAInstall` / `InstallBanner`) is now expected to fire on supporting browsers. Before the SW was introduced it
+fired far less reliably, so the banner appears more often than it used to.
 
 ## Design Patterns
 

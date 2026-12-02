@@ -41,7 +41,7 @@ function SinglePlayerApp({
   // プレイ中（ゲーム進行中）・計算機の入力途中は PWA 更新の reload を defer する
   const inGame =
     controller.gameMode !== 'calculator' && controller.gameStarted && !controller.isGameOver;
-  const calculating = controller.gameMode === 'calculator' && controller.display !== '0';
+  const calculating = controller.gameMode === 'calculator' && controller.calcInProgress;
   useUpdateBusy('single-player', inGame || calculating);
 
   const isPlaying = controller.gameMode !== 'calculator';

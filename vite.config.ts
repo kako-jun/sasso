@@ -25,7 +25,7 @@ export default defineConfig({
         globIgnores: ['og-image.png'],
         // /battle/:roomId 等の SPA ルートは index.html にフォールバック
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml)$/],
+        navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml|og-image\.png)$/],
         clientsClaim: true,
       },
     }),

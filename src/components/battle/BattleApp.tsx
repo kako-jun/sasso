@@ -46,7 +46,8 @@ export function BattleApp({ initialRoomId, onChangeMode }: BattleAppProps) {
   useKeyboard(battle.handleKey);
 
   // ルームに参加中（待機・対戦・結果表示）は PWA 更新の reload を defer する
-  useUpdateBusy('battle', battle.roomState.status !== 'idle');
+  // 対戦中断を避けるため、放置してもアイドル解除しない（上限なし）
+  useUpdateBusy('battle', battle.roomState.status !== 'idle', { idleRelease: false });
 
   // Auto-reconnect or join room if roomId provided
   useEffect(() => {

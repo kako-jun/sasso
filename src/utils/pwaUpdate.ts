@@ -56,18 +56,56 @@ export function canStartUpdateFlow(isApplying: boolean): boolean {
 
 // ---- busy レジストリ ----
 // 画面側（React）が source ごとに「更新を適用してほしくない」状態を登録する。
-const busySources = new Set<string>();
+// 既定では「最後の操作から IDLE_RELEASE_MS 経過したら busy を解除（アイドル解除）」する。
+// 結果表示・入力途中・ゲーム画面を放置されても、更新が永久に当たらなくならないようにするため。
+// idleRelease=false の source（Battle ルーム参加中）は対戦中断を避けるため上限なし。
 
-export function setUpdateBusy(source: string, busy: boolean): void {
-  if (busy) busySources.add(source);
-  else busySources.delete(source);
+/** 最後の操作からこの時間が経つと idleRelease な busy を無効扱いにする（ミリ秒）。 */
+export const IDLE_RELEASE_MS = 5 * 60_000;
+
+interface BusyEntry {
+  idleRelease: boolean;
 }
 
-export function isUpdateBusy(): boolean {
-  return busySources.size > 0;
+const busySources = new Map<string, BusyEntry>();
+let lastActivityAt = Date.now();
+
+/** ユーザー操作があったことを記録する（アイドル解除の起点）。 */
+export function markUpdateActivity(now: number = Date.now()): void {
+  lastActivityAt = now;
+}
+
+export interface SetUpdateBusyOptions {
+  /** true（既定）: 最後の操作から IDLE_RELEASE_MS 経過で解除。false: 上限なし。 */
+  idleRelease?: boolean;
+  /** テスト用の現在時刻。 */
+  now?: number;
+}
+
+export function setUpdateBusy(
+  source: string,
+  busy: boolean,
+  options: SetUpdateBusyOptions = {}
+): void {
+  if (!busy) {
+    busySources.delete(source);
+    return;
+  }
+  // busy になった瞬間は「操作の直後」とみなす（idle 起点をリセット）
+  if (!busySources.has(source)) markUpdateActivity(options.now);
+  busySources.set(source, { idleRelease: options.idleRelease ?? true });
+}
+
+export function isUpdateBusy(now: number = Date.now()): boolean {
+  for (const entry of busySources.values()) {
+    if (!entry.idleRelease) return true;
+    if (now - lastActivityAt < IDLE_RELEASE_MS) return true;
+  }
+  return false;
 }
 
 /** テスト用。 */
 export function resetUpdateBusy(): void {
   busySources.clear();
+  lastActivityAt = Date.now();
 }
