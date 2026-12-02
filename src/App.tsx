@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import './App.css';
-import { useGameController, useKeyboard } from './hooks';
+import { useGameController, useKeyboard, useUpdateBusy } from './hooks';
 import {
   MenuBar,
   Window,
@@ -37,6 +37,12 @@ function SinglePlayerApp({
   onChangeMode: (mode: GameMode) => void;
 }) {
   useKeyboard(controller.handleKey);
+
+  // プレイ中（ゲーム進行中）・計算機の入力途中は PWA 更新の reload を defer する
+  const inGame =
+    controller.gameMode !== 'calculator' && controller.gameStarted && !controller.isGameOver;
+  const calculating = controller.gameMode === 'calculator' && controller.calcInProgress;
+  useUpdateBusy('single-player', inGame || calculating);
 
   const isPlaying = controller.gameMode !== 'calculator';
   const isPredictionMode =

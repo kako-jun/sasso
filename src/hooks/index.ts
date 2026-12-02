@@ -21,3 +21,4 @@ export { useConnectionError } from './useConnectionError';
 export { useIsDesktop } from './useMediaQuery';
 export { usePWAInstall } from './usePWAInstall';
 export type { UsePWAInstallReturn, BeforeInstallPromptEvent } from './usePWAInstall';
+export { useUpdateBusy } from './useUpdateBusy';

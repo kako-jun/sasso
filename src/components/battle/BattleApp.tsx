@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useBattleMode, useKeyboard, useIsDesktop, useConnectionError } from '../../hooks';
+import {
+  useBattleMode,
+  useKeyboard,
+  useIsDesktop,
+  useConnectionError,
+  useUpdateBusy,
+} from '../../hooks';
 import {
   MenuBar,
   Window,
@@ -38,6 +44,10 @@ export function BattleApp({ initialRoomId, onChangeMode }: BattleAppProps) {
 
   // Handle keyboard input
   useKeyboard(battle.handleKey);
+
+  // ルームに参加中（待機・対戦・結果表示）は PWA 更新の reload を defer する
+  // 対戦中断を避けるため、放置してもアイドル解除しない（上限なし）
+  useUpdateBusy('battle', battle.roomState.status !== 'idle', { idleRelease: false });
 
   // Auto-reconnect or join room if roomId provided
   useEffect(() => {
