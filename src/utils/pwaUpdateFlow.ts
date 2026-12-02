@@ -83,8 +83,8 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
       // 来なかった場合は fallback reload。reloadOnce で二重 reload を防ぐ。
       deps
         .applyUpdate()
-        .then(() => setTimeout(reloadOnce, FALLBACK_RELOAD_MS))
-        .catch(() => reloadOnce());
+        .then(() => setTimeout(reloadWhenIdle, FALLBACK_RELOAD_MS))
+        .catch(() => reloadWhenIdle());
     };
 
     const wait = () => {
@@ -100,8 +100,8 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
     wait();
   };
 
-  const onControllerChange = () => {
-    // 新 SW が有効化された以上、旧 hash の遅延ロード資産が 404 になりうるので全タブで reload する。
+  // busy / 入力中なら idle まで defer してから reload する。controllerchange 経路と fallback 経路で共有（reload の唯一の入口）。
+  const reloadWhenIdle = () => {
     if (reloaded || reloadPending) return;
     reloadPending = true;
     let deferredMs = 0;
@@ -115,6 +115,9 @@ export function createUpdateFlow(deps: UpdateFlowDeps): UpdateFlow {
     };
     tick();
   };
+
+  // 新 SW が有効化された以上、旧 hash の遅延ロード資産が 404 になりうるので全タブで reload する。
+  const onControllerChange = reloadWhenIdle;
 
   return { onNeedRefresh, onControllerChange };
 }

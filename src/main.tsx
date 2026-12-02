@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { isUpdateBusy, SW_UPDATE_STORAGE_KEY } from './utils/pwaUpdate';
+import { buildRegisterOptions } from './utils/pwaRegisterOptions';
 import { createUpdateFlow } from './utils/pwaUpdateFlow';
 import './index.css';
 
@@ -68,16 +69,7 @@ if (hadController) {
   navigator.serviceWorker.addEventListener('controllerchange', flow.onControllerChange);
 }
 
-updateSW = registerSW({
-  immediate: true,
-  onRegistered(registration) {
-    // 起動時に即 SW update を確認する
-    registration?.update().catch((error) => {
-      console.info('SW update check skipped:', error?.message || 'offline');
-    });
-  },
-  onNeedRefresh: flow.onNeedRefresh,
-});
+updateSW = registerSW(buildRegisterOptions({ onNeedRefresh: flow.onNeedRefresh }));
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

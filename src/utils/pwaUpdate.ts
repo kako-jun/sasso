@@ -27,10 +27,27 @@ export function isUpdateCooldownActive(
   return elapsed >= 0 && elapsed < durationMs;
 }
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'radio',
+  'submit',
+  'reset',
+  'image',
+  'file',
+  'range',
+  'color',
+]);
+
 /** 渡された要素がテキスト編集中（input/textarea/contentEditable）か。 */
 export function isEditingElement(el: Element | null): boolean {
   if (!el) return false;
-  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return true;
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName === 'INPUT') {
+    // checkbox / button 等はテキスト入力ではないので defer 対象にしない（type 不明は text 扱い）
+    const type = String((el as HTMLInputElement).type ?? 'text').toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(type);
+  }
   return (el as HTMLElement).isContentEditable === true;
 }
 
@@ -67,6 +84,8 @@ interface BusyEntry {
   idleRelease: boolean;
 }
 
+// 注意: lastActivityAt はモジュール共有（source 別ではない）。Battle と単独ゲームは同時にマウントされない前提。
+// 「操作が無い」ことしか見ないため、入力を伴わず画面を見つめるだけ（予測を眺める等）の5分でも解除され、更新が適用されうる。
 const busySources = new Map<string, BusyEntry>();
 let lastActivityAt = Date.now();
 

@@ -106,6 +106,19 @@ describe('createUpdateFlow', () => {
     expect(deps.reload).toHaveBeenCalledTimes(1);
   });
 
+  it('fallback reload は busy なら defer し、idle になってから reload する', async () => {
+    const { state, deps, flow } = setup();
+    flow.onNeedRefresh();
+    await vi.advanceTimersByTimeAsync(OVERLAY_DELAY_MS);
+    // apply 後（applyUpdate 済み）、fallback 発火までの間に busy になる
+    state.busy = true;
+    await vi.advanceTimersByTimeAsync(FALLBACK_RELOAD_MS + DEFER_CHECK_INTERVAL_MS * 5);
+    expect(deps.reload).not.toHaveBeenCalled();
+    state.busy = false;
+    await vi.advanceTimersByTimeAsync(DEFER_CHECK_INTERVAL_MS);
+    expect(deps.reload).toHaveBeenCalledTimes(1);
+  });
+
   describe('onControllerChange (other-tab update)', () => {
     it('reloads immediately when not busy', () => {
       const { deps, flow } = setup();

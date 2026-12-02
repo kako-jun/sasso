@@ -13,8 +13,8 @@ import {
   MAX_DEFER_MS,
 } from './pwaUpdate';
 
-function el(tagName: string, isContentEditable = false): Element {
-  return { tagName, isContentEditable } as unknown as Element;
+function el(tagName: string, isContentEditable = false, type?: string): Element {
+  return { tagName, isContentEditable, type } as unknown as Element;
 }
 
 describe('isUpdateCooldownActive', () => {
@@ -37,6 +37,12 @@ describe('isEditingElement', () => {
   it('INPUT / TEXTAREA -> true', () => {
     expect(isEditingElement(el('INPUT'))).toBe(true);
     expect(isEditingElement(el('TEXTAREA'))).toBe(true);
+  });
+  it('INPUT type: text系は true、checkbox/button 等は false', () => {
+    expect(isEditingElement(el('INPUT', false, 'text'))).toBe(true);
+    expect(isEditingElement(el('INPUT', false, 'number'))).toBe(true);
+    for (const t of ['checkbox', 'radio', 'button', 'submit', 'range'])
+      expect(isEditingElement(el('INPUT', false, t))).toBe(false);
   });
   it('contentEditable -> true', () => expect(isEditingElement(el('DIV', true))).toBe(true));
   it('BUTTON / BODY -> false', () => {

@@ -199,7 +199,18 @@ The flow itself is the injectable `createUpdateFlow(deps)` in `src/utils/pwaUpda
 - battle: while joined in a room (waiting / playing / result). **No time cap** so a match is never interrupted.
 - Idle release: for single-player sources, busy is released automatically once 5 minutes (`IDLE_RELEASE_MS`) pass with
   no keydown / pointerdown / touchstart, so an abandoned screen cannot block updates forever. Battle uses `idleRelease: false`.
-- A focused text input defers for at most 60s. The UI is English only, so the overlay has a single message.
+- The idle release only watches for *absence of input*: staring at a prediction for 5 minutes with no key / tap counts as idle,
+  so the app may restart then. `lastActivityAt` is module-shared (not per source), which assumes Battle and a single-player
+  game are never mounted at the same time.
+- A focused text input (not checkbox / button etc.; judged by `input.type`) defers for at most 60s. The UI is English only, so the overlay has a single message.
+
+**Single reload entry point**: `registerSW` is given a no-op `onNeedReload` (`buildRegisterOptions` in
+`src/utils/pwaRegisterOptions.ts`, guarded by a unit test). Without it, vite-plugin-pwa's built-in `controlling` listener calls
+`window.location.reload()` directly and bypasses busy/defer. All reloads go through `createUpdateFlow` (`reloadWhenIdle`),
+including the 2s fallback after `skipWaiting`, which also re-checks busy.
+
+Known limitation: a Battle match has no time cap, so a very long match can outlive the old build; if a lazy chunk of the old hash
+(e.g. the QR scanner) is requested after the new SW took over, it may 404 until the match ends and the tab reloads.
 
 ### Hosting facts (as observed)
 

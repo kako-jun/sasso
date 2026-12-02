@@ -35,4 +35,20 @@ describe('calcInProgress (PWA update busy)', () => {
     press(result, ['5', '+', 'C']);
     expect(result.current.calcInProgress).toBe(false);
   });
+  it('負の結果（符号付き表示）でも = 直後は false、続けて数字入力で true', () => {
+    const { result } = renderHook(() => useGameController());
+    press(result, ['3', '-', '5', '=']);
+    expect(result.current.display).toBe('-2');
+    expect(result.current.calcInProgress).toBe(false);
+    press(result, ['7']);
+    expect(result.current.calcInProgress).toBe(true);
+  });
+  it('エラー表示（0除算）でも判定は壊れない（C で false に戻る）', () => {
+    const { result } = renderHook(() => useGameController());
+    press(result, ['5', '/', '0', '=']);
+    expect(result.current.display).toMatch(/E|Error/);
+    expect(typeof result.current.calcInProgress).toBe('boolean');
+    press(result, ['C']);
+    expect(result.current.calcInProgress).toBe(false);
+  });
 });
